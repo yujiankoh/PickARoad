@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grow Singapore 2050 — Transport Future Game</title>
+  <meta name="description" content="Build Singapore's future transport network! A Grow Island-style puzzle game where the order you develop transport innovations determines the city's fate.">
+  <meta name="keywords" content="Singapore, transport, LTA, game, Grow Island, puzzle, 2050, future">
+  <meta name="author" content="PickARoad Team">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏝️</text></svg>">
+</head>
+<body>
+  
+  <!-- ═══ Title Screen Overlay ═══ -->
+  <div id="title-overlay" class="overlay">
+    <div class="overlay-content">
+      <div class="title-icons">🚶 🚲 🚇 🚌 🤖 🌿 🏗️ 🏘️</div>
+      <h1 class="title-logo">Grow Singapore<br>2050</h1>
+      <p class="title-subtitle">Build the future of transport, one innovation at a time.</p>
+      <div class="title-badge">LTA Transport Future Game Design 2026</div>
+      <br><br>
+      <button id="start-btn" class="btn-primary">
+        🚀 Start Building
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ Intro Screen Overlay ═══ -->
+  <div id="intro-overlay" class="overlay">
+    <div class="overlay-content">
+      <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 1.8rem; font-weight: 800; margin-bottom: 16px;">
+        How to Play
+      </h2>
+      <p class="intro-text">
+        Singapore 2050 needs a new transport network. You have <em>8 transport innovations</em> to develop — but <strong>the order matters!</strong>
+        <br><br>
+        Each innovation <em>interacts</em> with previously built systems. Build cycling paths <em>after</em> walkways, and they connect beautifully. 
+        Build autonomous vehicles <em>before</em> smart infrastructure, and they crash! 🚗💥
+        <br><br>
+        Find the <strong>perfect order</strong> to create a Walk-Cycle-Ride utopia! 🌟
+      </p>
+      
+      <div class="intro-rules">
+        <div class="rule-card">
+          <div class="rule-icon">🎯</div>
+          <div class="rule-title">Choose Wisely</div>
+          <div class="rule-desc">Click an innovation panel to place it on the island. You can't undo!</div>
+        </div>
+        <div class="rule-card">
+          <div class="rule-icon">🔗</div>
+          <div class="rule-title">Order Matters</div>
+          <div class="rule-desc">Innovations interact with what's already built. Right order = synergy!</div>
+        </div>
+        <div class="rule-card">
+          <div class="rule-icon">⭐</div>
+          <div class="rule-title">Level Up</div>
+          <div class="rule-desc">Each innovation can reach Level 1-4. Synergies boost levels higher!</div>
+        </div>
+        <div class="rule-card">
+          <div class="rule-icon">🏆</div>
+          <div class="rule-title">Perfect Score</div>
+          <div class="rule-desc">Get all 8 innovations to max level for the perfect ending!</div>
+        </div>
+      </div>
+
+      <button id="play-btn" class="btn-primary">
+        🏝️ Let's Build!
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ Ending Screen Overlay ═══ -->
+  <div id="ending-overlay" class="overlay">
+    <div class="overlay-content">
+      <h2 id="ending-title">Result</h2>
+      <p id="ending-message"></p>
+      <p id="ending-score"></p>
+      <div id="ending-breakdown"></div>
+      <p id="ending-hint" style="display: none;"></p>
+      <div class="ending-buttons">
+        <button id="replay-btn" class="btn-primary">🔄 Try Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Main Game ═══ -->
+  <div id="game-wrapper">
+    
+    <!-- Header -->
+    <header id="game-header">
+      <h1 id="game-title">🏝️ Grow Singapore 2050</h1>
+      <div id="game-stats">
+        <span id="turn-display">Turn 0 / 8</span>
+        <span id="score-display">Score: <span class="score-value">0</span></span>
+        <button id="sound-toggle" title="Toggle Sound" onclick="if(window.game) { window.game.audio.toggleMute(); this.textContent = window.game.audio.muted ? '🔇' : '🔊'; }">🔊</button>
+      </div>
+    </header>
+
+    <!-- Game Canvas -->
+    <div id="canvas-container" style="position: relative;">
+      <!-- Three.js Container -->
+      <div id="three-container" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;"></div>
+      <!-- 2D Particle/Text Overlay -->
+      <canvas id="game-canvas" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none;"></canvas>
+      
+      <div id="message-box" style="z-index: 3;">
+        <p id="message-text"></p>
+      </div>
+
+      <!-- Controls Hint -->
+      <div id="controls-hint" style="position: absolute; bottom: 10px; right: 10px; z-index: 3; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); padding: 6px 12px; border-radius: 20px; color: #fff; font-size: 11px; pointer-events: none; font-family: 'Inter', sans-serif; border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+        <span>🖱️ Drag to rotate</span>
+        <span style="color: rgba(255,255,255,0.3);">|</span>
+        <span>⚙️ Scroll to zoom</span>
+      </div>
+    </div>
+
+    <!-- Tooltip -->
+    <div id="tooltip" style="z-index: 10;"></div>
+
+    <!-- Innovation Panels -->
+    <div id="panels-container"></div>
+
+    <!-- Footer -->
+    <footer id="game-footer">
+      <p>🚆 A game about Singapore's transport future • <strong>Walk, Cycle, Ride</strong> • Inspired by LTA's vision for 2050</p>
+    </footer>
+
+  </div>
+
+  <!-- ═══ Scripts (loaded in order) ═══ -->
+  <!-- Three.js core and OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  
+  <script src="js/innovations.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
