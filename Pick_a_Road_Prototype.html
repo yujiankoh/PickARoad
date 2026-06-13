@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pick a Road — Singapore Transport Futures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-deep:#0B1426; --navy-panel:#122036; --navy-line:#22344E;
+    --amber:#FFB627; --amber-soft:#FFD37A;
+    --ink:#E8EDF5; --ink-dim:#93A3BC;
+    --econ:#F2A33C; --eng:#5BA8F5; --env:#5BC489;
+    --incl:#C77DDA; --net:#F2695C; --str:#56C8D8;
+    --display:'Chakra Petch','Segoe UI',system-ui,sans-serif;
+    --body:'Atkinson Hyperlegible','Segoe UI',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--navy-deep); color:var(--ink); font-family:var(--body);
+    display:flex; flex-direction:column; min-height:100vh; overflow-x:hidden;
+  }
+
+  header{display:flex;align-items:center;justify-content:space-between;padding:12px 22px 10px;gap:16px;}
+  .logo{font-family:var(--display);font-weight:700;font-size:clamp(18px,2.4vw,26px);letter-spacing:.06em;text-transform:uppercase;}
+  .logo span{color:var(--amber);}
+  .order-dashes{display:flex;gap:8px;align-items:center;}
+  .dash{
+    width:42px;height:12px;border-radius:3px;background:#16243C;border:1px solid var(--navy-line);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--display);font-size:10px;font-weight:700;color:transparent;
+    transition:background .35s,color .35s,box-shadow .35s;
+  }
+  .dash.paved{background:var(--amber);color:var(--navy-deep);box-shadow:0 0 10px rgba(255,182,39,.45);}
+  .mute-btn{
+    background:none;border:1px solid var(--navy-line);color:var(--ink-dim);border-radius:8px;
+    padding:6px 10px;cursor:pointer;font-family:var(--display);font-size:12px;letter-spacing:.04em;
+  }
+  .mute-btn:hover{border-color:var(--amber);color:var(--amber);}
+
+  /* ── Island stage ─────────────────────────────── */
+  #stage-wrap{
+    position:relative; margin:0 22px;
+    border:1px solid var(--navy-line); border-radius:14px;
+    overflow:hidden; background:#0D1830;
+  }
+  #stage{display:block;width:100%;height:auto;}
+
+  #trend{
+    position:absolute;top:12px;left:50%;transform:translate(-50%,-160%);
+    background:rgba(11,20,38,.88);border:1px solid var(--amber);border-radius:999px;
+    padding:7px 18px;font-family:var(--display);font-size:13px;letter-spacing:.05em;
+    color:var(--amber-soft);transition:transform .5s cubic-bezier(.2,.9,.3,1.2);
+    pointer-events:none;white-space:nowrap;z-index:6;
+  }
+  #trend.show{transform:translate(-50%,0);}
+  #trend b{color:var(--amber);}
+
+  .chip{
+    position:absolute;font-family:var(--display);font-weight:700;font-size:13px;
+    color:var(--navy-deep);background:var(--amber);border-radius:999px;padding:3px 10px;
+    pointer-events:none;animation:chipFloat 1.4s ease-out forwards;
+    box-shadow:0 2px 10px rgba(0,0,0,.4);z-index:5;white-space:nowrap;
+  }
+  @keyframes chipFloat{
+    0%{opacity:0;transform:translate(-50%,8px) scale(.7);}
+    16%{opacity:1;transform:translate(-50%,0) scale(1.08);}
+    28%{transform:translate(-50%,-4px) scale(1);}
+    100%{opacity:0;transform:translate(-50%,-46px) scale(.95);}
+  }
+
+  /* island build animation primitives (CSS transforms on SVG nodes) */
+  .part{transform-box:fill-box;}
+  .part.rise{transform-origin:50% 100%;transform:scaleY(.001);opacity:0;}
+  .part.pop{transform-origin:50% 50%;transform:scale(.001);opacity:0;}
+  .part.landed{transform:none;opacity:1;
+    transition:transform .65s cubic-bezier(.2,1.45,.35,1),opacity .3s;}
+  .marker{opacity:0;transition:opacity .35s;}
+  .marker.on{opacity:1;}
+  .scaffold{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(.001);opacity:0;
+    transition:transform .5s cubic-bezier(.3,1.2,.4,1),opacity .3s;}
+  .scaffold.on{transform:scaleY(1);opacity:1;}
+  .fadeout{opacity:0 !important;transition:opacity .45s !important;}
+
+  .puff{transform-box:fill-box;transform-origin:50% 50%;animation:puff .7s ease-out forwards;}
+  @keyframes puff{0%{transform:scale(.3);opacity:.8;}100%{transform:scale(1.7);opacity:0;}}
+  .spark{transform-box:fill-box;transform-origin:50% 50%;animation:spark .8s ease-out forwards;}
+  @keyframes spark{0%{transform:scale(.2);opacity:1;}100%{transform:scale(1.5) translateY(-14px);opacity:0;}}
+
+  /* ambient + finale loops */
+  @keyframes drift{from{transform:translateX(-60px);}to{transform:translateX(1260px);}}
+  @keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-7px);}}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:.15;}}
+  @keyframes spin{from{transform:rotate(0);}to{transform:rotate(360deg);}}
+  @keyframes shuttleEW{0%{transform:translate(-119px,-59px);}50%{transform:translate(136px,68px);}100%{transform:translate(-119px,-59px);}}
+  @keyframes shuttleTunnel{0%{transform:translate(-40px,-20px);}50%{transform:translate(40px,20px);}100%{transform:translate(-40px,-20px);}}
+  @keyframes shuttleRoad{0%{transform:translate(0,0);}50%{transform:translate(340px,170px);}100%{transform:translate(0,0);}}
+  @keyframes flutter{0%,100%{transform:translate(0,0) scale(1);}25%{transform:translate(14px,-10px) scale(.92);}50%{transform:translate(26px,-3px) scale(1.05);}75%{transform:translate(12px,6px) scale(.95);}}
+  @keyframes fall{0%{transform:translateY(-40px) rotate(0);opacity:1;}100%{transform:translateY(420px) rotate(540deg);opacity:0;}}
+  @keyframes fogdrift{0%{transform:translateX(0);}50%{transform:translateX(46px);}100%{transform:translateX(0);}}
+  @keyframes pulseline{to{stroke-dashoffset:-200;}}
+  @keyframes auroraPulse{0%,100%{opacity:.18;}50%{opacity:.42;}}
+  @keyframes waveBob{0%,100%{transform:translateY(0);}50%{transform:translateY(3px);}}
+  .anim-drift{animation:drift linear infinite;}
+  .anim-bob{transform-box:fill-box;animation:bob 2.6s ease-in-out infinite;}
+  .anim-blink{animation:blink 1.4s ease-in-out infinite;}
+  .anim-spin{transform-box:fill-box;transform-origin:50% 50%;animation:spin 7s linear infinite;}
+  .anim-flutter{transform-box:fill-box;animation:flutter 4.5s ease-in-out infinite;}
+  .anim-fall{animation:fall 3.4s ease-in forwards;}
+  .anim-fog{transform-box:fill-box;animation:fogdrift 9s ease-in-out infinite;}
+  .anim-pulse{animation:pulseline 3.5s linear infinite;}
+  .anim-aurora{animation:auroraPulse 5s ease-in-out infinite;}
+  .anim-wave{transform-box:fill-box;animation:waveBob 3.4s ease-in-out infinite;}
+  .anim-shuttle-ew{animation:shuttleEW 9s ease-in-out infinite;}
+  .anim-shuttle-tunnel{animation:shuttleTunnel 7s ease-in-out infinite;}
+  .anim-shuttle-road{animation:shuttleRoad 12s ease-in-out infinite;}
+
+  /* props layer mood filter + finale title */
+  #props,#base{transition:filter 1.4s ease;}
+  #finale-title{opacity:0;transition:opacity 1s ease;}
+  #finale-title.on{opacity:1;}
+  #sky-overlay{opacity:0;transition:opacity 1.6s ease;}
+  #sky-overlay.on{opacity:1;}
+
+  /* ── Sector cards ─────────────────────────────── */
+  #cards{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;padding:14px 22px 18px;}
+  .card{
+    --hue:var(--amber);position:relative;background:var(--navy-panel);
+    border:1px solid var(--navy-line);border-radius:12px;padding:12px 12px 11px;
+    cursor:pointer;text-align:left;color:var(--ink);font-family:var(--body);
+    transition:transform .15s,border-color .15s,box-shadow .15s;
+  }
+  .card::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:4px;background:var(--hue);border-radius:0 3px 3px 0;}
+  .card:hover:not(.locked),.card:focus-visible:not(.locked){
+    transform:translateY(-3px);border-color:var(--hue);box-shadow:0 8px 22px rgba(0,0,0,.35);outline:none;}
+  .card:focus-visible{border-color:var(--amber);}
+  .card .c-head{display:flex;align-items:center;gap:7px;padding-left:8px;margin-bottom:3px;}
+  .card .c-ico{width:19px;height:19px;flex:0 0 auto;color:var(--hue);display:inline-flex;}
+  .card .c-ico svg{width:100%;height:100%;}
+  .card .c-name{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.04em;}
+  .card .c-status{font-size:12px;color:var(--ink-dim);padding-left:8px;line-height:1.3;}
+  .card.locked{cursor:default;background:#0E1A2E;}
+  .card.locked .c-name{color:var(--ink-dim);}
+  .card.locked .c-ico{opacity:.45;}
+  .badge{
+    position:absolute;top:-9px;right:-7px;width:24px;height:24px;border-radius:50%;
+    background:var(--amber);color:var(--navy-deep);font-family:var(--display);font-weight:700;font-size:13px;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.45);
+    animation:popb .35s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes popb{from{transform:scale(0);}to{transform:scale(1);}}
+
+  #tip{
+    position:fixed;z-index:40;max-width:320px;background:rgba(11,20,38,.96);
+    border:1px solid var(--amber);border-radius:10px;padding:11px 14px;
+    font-size:13px;line-height:1.45;color:var(--ink);pointer-events:none;
+    opacity:0;transition:opacity .12s;white-space:pre-line;box-shadow:0 10px 30px rgba(0,0,0,.5);
+  }
+  #tip.show{opacity:1;}
+  #tip .t-head{font-family:var(--display);font-weight:700;color:var(--amber-soft);margin-bottom:4px;}
+
+  /* ── Overlays ─────────────────────────────────── */
+  .overlay{
+    position:fixed;inset:0;z-index:30;background:rgba(7,12,24,.9);
+    display:flex;align-items:center;justify-content:center;padding:20px;
+    opacity:1;transition:opacity .5s;
+  }
+  .overlay.see-through{background:rgba(7,12,24,.42);backdrop-filter:blur(1.5px);}
+  .overlay.hidden{opacity:0;pointer-events:none;}
+  .panel{
+    background:var(--navy-panel);border:1px solid var(--navy-line);border-radius:18px;
+    max-width:620px;width:100%;max-height:92vh;overflow-y:auto;
+    padding:32px 36px 28px;box-shadow:0 24px 70px rgba(0,0,0,.6);
+  }
+  .panel h1{font-family:var(--display);font-weight:700;font-size:clamp(26px,4.5vw,40px);letter-spacing:.05em;text-transform:uppercase;line-height:1.05;}
+  .panel h1 span{color:var(--amber);}
+  .road-rule{display:flex;gap:7px;margin:14px 0 18px;}
+  .road-rule i{flex:1;height:5px;border-radius:2px;background:var(--amber);opacity:.85;}
+  .panel p{line-height:1.55;margin-bottom:12px;font-size:15px;}
+  .rules{margin:6px 0 20px;list-style:none;}
+  .rules li{display:flex;gap:10px;margin-bottom:9px;font-size:14.5px;line-height:1.45;}
+  .rules li::before{content:'—';color:var(--amber);font-weight:700;flex:0 0 auto;}
+  .btn{
+    display:inline-block;background:var(--amber);color:var(--navy-deep);border:none;border-radius:10px;
+    font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:.06em;text-transform:uppercase;
+    padding:13px 30px;cursor:pointer;transition:transform .12s,box-shadow .12s;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,182,39,.3);}
+  .btn.ghost{background:none;color:var(--amber);border:1px solid var(--amber);margin-left:10px;}
+
+  #end-future{font-family:var(--display);font-weight:700;font-size:clamp(26px,4.6vw,40px);letter-spacing:.04em;text-transform:uppercase;color:var(--amber);line-height:1.05;margin-bottom:4px;}
+  .end-kicker{font-family:var(--display);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:6px;}
+  #end-desc{white-space:pre-line;margin:14px 0 6px;line-height:1.6;font-size:14.5px;}
+  .left-behind{
+    border:1px solid var(--amber);border-left-width:5px;border-radius:10px;
+    padding:12px 16px;margin:14px 0 18px;background:rgba(255,182,39,.06);font-size:14px;line-height:1.55;
+  }
+  .left-behind b{color:var(--amber-soft);font-family:var(--display);letter-spacing:.05em;}
+  .lv-rows{margin:6px 0 16px;display:grid;gap:7px;}
+  .lv-row{display:grid;grid-template-columns:104px 1fr 34px;gap:10px;align-items:center;font-size:13px;}
+  .lv-row .nm{font-family:var(--display);font-weight:700;letter-spacing:.03em;}
+  .lv-bar{height:9px;border-radius:5px;background:#1B2940;overflow:hidden;}
+  .lv-bar i{display:block;height:100%;border-radius:5px;width:0;transition:width .8s cubic-bezier(.2,.8,.3,1);}
+  .order-line{font-size:13px;color:var(--ink-dim);margin-bottom:18px;}
+  .order-line b{color:var(--ink);}
+
+  #show-results{
+    position:fixed;right:22px;bottom:22px;z-index:28;display:none;
+    background:var(--amber);color:var(--navy-deep);border:none;border-radius:999px;
+    font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.05em;
+    padding:11px 20px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);
+  }
+  #show-results.on{display:block;}
+
+  footer{text-align:center;color:var(--ink-dim);font-size:11.5px;padding:4px 0 12px;letter-spacing:.03em;}
+
+  @media (max-width:980px){#cards{grid-template-columns:repeat(3,1fr);}}
+  @media (max-width:560px){
+    #cards{grid-template-columns:repeat(2,1fr);padding:12px 12px 16px;}
+    #stage-wrap{margin:0 12px;} header{padding:12px 12px 8px;} .dash{width:26px;}
+    .panel{padding:24px 20px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Pick <span>a</span> Road</div>
+  <div class="order-dashes" id="dashes" aria-label="picks made"></div>
+  <button class="mute-btn" id="mute" aria-pressed="false">Sound: on</button>
+</header>
+
+<div id="stage-wrap">
+  <div id="trend"></div>
+  <svg id="stage" viewBox="0 0 1200 640" xmlns="http://www.w3.org/2000/svg" aria-label="Your island, growing"></svg>
+</div>
+
+<div id="cards"></div>
+
+<footer>Pick a Road — Team Pandamonium · LTA Transport Future Game Design 2026</footer>
+
+<div id="tip" role="tooltip"></div>
+<button id="show-results">Show results</button>
+
+<div class="overlay" id="title-overlay">
+  <div class="panel">
+    <h1>Pick <span>a</span> Road</h1>
+    <div class="road-rule"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p>One island. Six sectors waiting for a green light. The island's funds, land, and public goodwill are shared — every development you green-light first leaves less for the ones after it.</p>
+    <ul class="rules">
+      <li>Click each of the six sectors exactly once. <b>Order is everything.</b></li>
+      <li>Watch the island build itself — every pick also pushes your earlier picks to grow.</li>
+      <li>Some sectors pay the island back once they grow tall enough.</li>
+      <li>Your sequence resolves into one of <b>nine futures</b> — and the island will become it.</li>
+    </ul>
+    <button class="btn" id="start-btn">Start building</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="end-overlay">
+  <div class="panel">
+    <div class="end-kicker">Singapore 2050 — your island became</div>
+    <div id="end-future"></div>
+    <div class="road-rule"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p id="end-desc"></p>
+    <div class="left-behind" id="end-persona"></div>
+    <div class="lv-rows" id="end-levels"></div>
+    <div class="order-line" id="end-order"></div>
+    <button class="btn" id="again-btn">Plan again</button>
+    <button class="btn ghost" id="view-island-btn">View your island</button>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════
+   CORE LOGIC — exact port of GameConfig.cs / GameManager.cs /
+   FutureClassifier.cs. Verified 720/720 against the reference
+   workbook (final levels + futures). Do not edit without re-running
+   the verification.
+   ════════════════════════════════════════════════════════════════ */
+const SECTORS = ["Economy","Engineering","Environment","Inclusivity","Network","Streetscape"];
+const POOLS_START = { Funds:100, Land:100, Acceptance:100 };
+const SECTOR_COST = {
+  Economy:     { Funds:55, Land:20, Acceptance:5 },
+  Engineering: { Funds:60, Land:5,  Acceptance:5 },
+  Environment: { Funds:15, Land:55, Acceptance:5 },
+  Inclusivity: { Funds:30, Land:5,  Acceptance:45 },
+  Network:     { Funds:20, Land:40, Acceptance:40 },
+  Streetscape: { Funds:15, Land:35, Acceptance:35 },
+};
+const SECTOR_FEEDBACK = {
+  Economy:     { threshold:3, resource:"Funds",      drip:{3:12,4:20,5:30} },
+  Engineering: { threshold:4, resource:"Funds",      drip:{4:12,5:20} },
+  Environment: { threshold:4, resource:"Acceptance", drip:{4:8, 5:14} },
+  Inclusivity: { threshold:3, resource:"Acceptance", drip:{3:10,4:16,5:24} },
+  Network:     { threshold:4, resource:"Acceptance", drip:{4:8, 5:14} },
+  Streetscape: { threshold:4, resource:"Acceptance", drip:{4:6, 5:12} },
+};
+const POOL_CAP=150, MAX_LEVEL=5, FLOOR_LEVEL=1, HIGH=4, MID=3;
+const BONUS_TO_2=8, BONUS_TO_3=30, BONUS_COST=10;
+
+// C# Math.Round / Python round() use banker's rounding (half to even).
+function roundHalfToEven(x){
+  const f=Math.floor(x), d=x-f;
+  if(d<0.5) return f;
+  if(d>0.5) return f+1;
+  return f%2===0 ? f : f+1;
+}
+
+class GameManager{
+  constructor(){ this.reset(); }
+  reset(){
+    this.pools={...POOLS_START};
+    this.destined={}; this.displayed={};
+    this.order=[]; this.remaining=new Set(SECTORS);
+  }
+  get isFinished(){ return this.order.length===SECTORS.length; }
+  pay(sector, climbedTo){
+    const fb=SECTOR_FEEDBACK[sector];
+    if(!fb || climbedTo<fb.threshold) return;
+    const amt=fb.drip[climbedTo];
+    if(amt===undefined) return;
+    this.pools[fb.resource]=Math.min(POOL_CAP, this.pools[fb.resource]+amt);
+  }
+  primaryResource(sector){
+    let best=null, bestAmt=-1;
+    for(const [r,a] of Object.entries(SECTOR_COST[sector]))
+      if(a>bestAmt){ bestAmt=a; best=r; }
+    return best;
+  }
+  clickSector(sector){
+    const outcome={placedSector:sector, placedDestined:0, roseTo:{}, valid:true};
+    if(this.isFinished || !this.remaining.has(sector)){ outcome.valid=false; return outcome; }
+    for(const s of this.order){
+      if(this.displayed[s]<this.destined[s]){
+        this.displayed[s]+=1;
+        this.pay(s,this.displayed[s]);
+        outcome.roseTo[s]=this.displayed[s];
+      }
+    }
+    const want=SECTOR_COST[sector];
+    let fill=1;
+    for(const [r,a] of Object.entries(want)){
+      if(a<=0) continue;
+      const ratio=Math.min(1,this.pools[r]/a);
+      if(ratio<fill) fill=ratio;
+    }
+    for(const [r,a] of Object.entries(want)){
+      const take=Math.min(this.pools[r], a*fill);
+      this.pools[r]-=take;
+    }
+    let destined=FLOOR_LEVEL+roundHalfToEven(fill*(MAX_LEVEL-FLOOR_LEVEL));
+    destined=Math.max(FLOOR_LEVEL, Math.min(MAX_LEVEL,destined));
+    this.destined[sector]=destined;
+    this.displayed[sector]=FLOOR_LEVEL;
+    this.pay(sector,FLOOR_LEVEL);
+    this.order.push(sector);
+    this.remaining.delete(sector);
+    outcome.placedDestined=destined;
+    if(this.isFinished){
+      const rises=this.applyEndBonus();
+      for(const [s,l] of Object.entries(rises)) outcome.roseTo[s]=l;
+    }
+    return outcome;
+  }
+  applyEndBonus(){
+    const rises={};
+    if(this.order.length<2) return rises;
+    const cands=[this.order[this.order.length-1], this.order[this.order.length-2]];
+    for(const sec of cands){
+      const cur=this.destined[sec];
+      if(cur>=3) continue;
+      const res=this.primaryResource(sec);
+      const avail=this.pools[res];
+      let target=cur;
+      if(avail>=BONUS_TO_3) target=Math.min(cur+2,MAX_LEVEL);
+      else if(avail>=BONUS_TO_2) target=Math.min(cur+1,MAX_LEVEL);
+      const bumps=target-cur;
+      if(bumps>0){
+        this.pools[res]-=BONUS_COST*bumps;
+        this.destined[sec]=target;
+        this.displayed[sec]=target;
+        rises[sec]=target;
+      }
+    }
+    return rises;
+  }
+  getFinalFuture(){ return this.isFinished ? classify(this.destined,this.order) : null; }
+  getTrendingFuture(){
+    if(this.order.length===0) return null;
+    const proj={...this.destined}, projOrder=[...this.order];
+    for(const s of SECTORS) if(!(s in proj)){ proj[s]=FLOOR_LEVEL; projOrder.push(s); }
+    return classify(proj,projOrder);
+  }
+}
+
+function classify(levels, order){
+  const pos={}; order.forEach((s,i)=>pos[s]=i);
+  const lvl=s=> s in levels ? levels[s] : FLOOR_LEVEL;
+  const early=s=> s in pos && pos[s]<=1;
+  const last=s=> s in pos && pos[s]===5;
+  const all=SECTORS.map(lvl);
+  const mn=Math.min(...all), mx=Math.max(...all);
+  if(mn>=MID && (mx-mn)<=2) return "Balanced Town";
+  if(lvl("Engineering")>=HIGH && lvl("Environment")>=HIGH && lvl("Economy")<HIGH
+     && "Engineering" in pos && "Environment" in pos && pos["Engineering"]<pos["Environment"])
+    return "Resilient City";
+  if(early("Economy") && early("Engineering") && last("Inclusivity")) return "Divided City";
+  if(lvl("Engineering")>=HIGH && lvl("Economy")>=HIGH) return "Tech Metropolis";
+  if(lvl("Economy")>=MID && lvl("Network")>=HIGH && lvl("Environment")<=2) return "Car Kingdom";
+  if(lvl("Environment")>=5 && lvl("Engineering")<HIGH) return "Garden City";
+  if(lvl("Inclusivity")>=HIGH && lvl("Streetscape")>=MID) return "Inclusive City";
+  if(lvl("Network")>=HIGH && lvl("Economy")<=2) return "People's Network";
+  return "Stagnant Town";
+}
+
+/* ════════════════════════════════════════════════════════════════
+   TEXT CONTENT — hover ladder + endings (ported from Unity)
+   ════════════════════════════════════════════════════════════════ */
+const SECTOR_UNBUILT = {
+  Economy:"Funding and jobs that pay for transport.\nGrows from local trade to a global hub.\nDemands a heavy share of the island's funds and some land.",
+  Engineering:"The level of transport technology.\nGrows from basic engineering to autonomous systems.\nDemands a heavy share of the island's funds.",
+  Environment:"Greenery and sustainability.\nGrows from simple greenery to a green-energy grid.\nDemands a heavy share of the island's land.",
+  Inclusivity:"Access for every commuter.\nGrows from basic access to universal design.\nDemands funds and a great deal of public acceptance.",
+  Network:"The modes that move people.\nGrows from roads to Walk-Cycle-Ride.\nDemands land and public acceptance.",
+  Streetscape:"Shared public spaces and paths.\nGrows from shared paths to seamless first/last-mile links.\nDemands land and public acceptance.",
+};
+const SECTOR_LEVELS = {
+  Economy:[
+    ["Local Trade","Small local markets and shophouses. Goods move short distances; the transport network only needs to serve neighbourhood trade."],
+    ["Manufacturing","Factories and assembly plants appear. Freight and worker commutes grow, putting the first real load on roads and rail."],
+    ["Port Hub","A busy seaport handles regional cargo. Heavy goods traffic demands strong road and rail links to the waterfront."],
+    ["Regional MNC","Multinational firms set up regional HQs. White-collar commuting surges and the city draws talent from across the region."],
+    ["Global Node","A world-class economic hub. Constant flows of people and goods make seamless, high-capacity transport essential."]],
+  Engineering:[
+    ["Basic","Simple roads and manual systems. Transport relies on basic civil engineering and human operation."],
+    ["Steam / Rail","Early rail and steam power arrive. Mechanised transport moves more people over longer distances."],
+    ["MRT Tech","Modern metro engineering: signalling, tunnelling, electrified rail. High-capacity mass transit becomes possible."],
+    ["Automated","Automated trains and smart controls. Systems run with minimal human input and tighter, safer headways."],
+    ["Autonomous","Fully autonomous mobility. Self-driving fleets and intelligent networks coordinate the whole system."]],
+  Environment:[
+    ["Greenery","Roadside trees and basic planting. A first layer of green softens the built environment."],
+    ["Nature Parks","Dedicated parks and green corridors. Residents gain real green space, but it competes with land for transport."],
+    ["Garden City","Greenery woven throughout the city. The classic Garden City vision: lush streets and connected parks."],
+    ["City in Nature","Nature reclaims the city fabric. Buildings and transport are designed around ecology, not the reverse."],
+    ["Green Grid","A green-energy grid powers transport sustainably. Clean energy and nature are fully integrated (needs strong Engineering)."]],
+  Inclusivity:[
+    ["Basic Access","Step-free entry at a few key points. The bare minimum for getting around."],
+    ["Barrier-Free","Ramps and lifts across stations. Wheelchair users and parents with prams can move more freely."],
+    ["Tactile / Braille","Tactile paving and Braille wayfinding. Visually impaired commuters can navigate independently."],
+    ["Priority Spaces","Wheelchair bays, priority seating, and reserved areas built into every vehicle and platform."],
+    ["Universal Design","Transport for All: every journey works for every body, by default, with no special arrangements needed."]],
+  Network:[
+    ["Roads","Cars and basic roads. Flexible but the least space-efficient way to move people."],
+    ["Buses","Public bus services. Many more people move per lane than by car alone."],
+    ["MRT Lines","High-capacity rail, elevated and underground. Mass rapid transit carries the bulk of commuters quickly across the island."],
+    ["Cycling / Active","Dedicated cycling and active-mobility lanes. Short trips shift off motor vehicles — space reclaimed from cars."],
+    ["Walk-Cycle-Ride","A seamless Walk-Cycle-Ride network. Walking, cycling and transit combine into one integrated system."]],
+  Streetscape:[
+    ["Shared Paths","Pedestrians and cyclists share the same paths. Simple, but conflicts arise as numbers grow."],
+    ["Separated Paths","Dedicated lanes separate walkers and cyclists. Safer, but it eats into road width."],
+    ["Pedestrian-Priority","Streets designed around people first. Slower traffic, wider footpaths, calmer neighbourhoods."],
+    ["Station-as-PLACE","Stations become destinations: shops, greenery, and gathering spaces, not just transit points."],
+    ["Seamless First/Last","A seamless first-and-last-mile network. Every journey connects smoothly from door to destination."]],
+};
+
+const ENDINGS = {
+  "Tech Metropolis":{
+    body:"You built a high-tech, high-growth city. Engineering and Economy soared. Provided autonomous transit, world-class infrastructure, a global business hub. But the funds went to tech and money first, so Inclusivity and the environment were left starved.",
+    persona:"The elderly resident who distrusts the driverless system and no longer feels the city was built for her."},
+  "Car Kingdom":{
+    body:"Rich and fast, only for those behind the wheel. Economy and the road network grew tall, but they ate all the land. There are no parks, no separated cycling paths, no room left to undo it. Cars carry the fewest people per square metre, and now the city is locked in.",
+    persona:"The pedestrian, the cyclist, and the senior, the city forgot them all at once."},
+  "Garden City":{
+    body:"Green, healthy, and beautiful. You grew the environment to its fullest with parks, nature, city-in-a-garden. But because engineering came too late, the smart green-energy grid never unlocked. The city is lovely, yet its transport capacity is tighter and some journeys got longer.",
+    persona:"The shift-worker in a far-flung estate whose commute grew, because capacity was traded for green space."},
+  "Resilient City":{
+    body:"The rare green-tech future. By building engineering first and environment right after, you unlocked the green-energy grid. It is clean, sustainable, and technologically strong. But committing to the two most demanding sectors first left the network and inclusivity starved at the end.",
+    persona:"The wheelchair user who still has no priority boarding space."},
+  "Inclusive City":{
+    body:"A city built for everyone. Inclusivity and the streetscape grew strong. Step-free access, tactile paths, priority spaces, streets designed around people. The most welcoming Singapore on offer. The cost was raw economic and engineering muscle: this is a kinder city, not the wealthiest or most advanced one.",
+    persona:"The freight operator and the commuter who wanted faster, higher-capacity links above all else."},
+  "People's Network":{
+    body:"The Walk-Cycle-Ride ideal. The transport network reached its peak. Buses, MRT, cycling are all woven together by spending public goodwill to minimize cars early. But with the economy left for last, the funds ran dry: a people-friendly city that stayed economically modest.",
+    persona:"The delivery driver and the family who relied on their car, now boxed out of the city."},
+  "Divided City":{
+    body:"Prosperity that left people behind. Economy and engineering were rushed to the front while inclusivity was saved for dead last. The city is wealthy and efficient, but it grew unevenly, and the gap between who it serves and who it doesn't is the story of this future.",
+    persona:"Everyone who needed the city to wait for them, and it didn't..."},
+  "Balanced Town":{
+    body:"The hardest future to reach. You never let any single sector crash or any one dominate and every part of the city grew together. This is the 20-minute-town, 45-minute-city vision: no spectacular peaks, but nobody left far behind. It takes genuine juggling of every trade-off to land here.",
+    persona:"Everyone is well-taken care of."},
+  "Stagnant Town":{
+    body:"No clear vision emerged. Your choices pulled in different directions and never cohered into a recognisable future. This is not a tech city, not a green one, not a people's network. The city is functional but directionless: it developed without ever deciding what it wanted to be.",
+    persona:"A city that could have been something, if it had chosen."},
+};
+
+const HUES = {
+  Economy:"#F2A33C", Engineering:"#5BA8F5", Environment:"#5BC489",
+  Inclusivity:"#C77DDA", Network:"#F2695C", Streetscape:"#56C8D8",
+};
+
+const ICON_WRAP=(inner)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const ICONS = {
+  Economy: ICON_WRAP(`<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2v9.6 M14.8 9.2c0-1.1-1.25-1.9-2.8-1.9s-2.8.8-2.8 1.9 1.1 1.9 2.8 1.9 2.8.8 2.8 1.9-1.25 1.9-2.8 1.9-2.8-.8-2.8-1.9"/>`),
+  Engineering: ICON_WRAP(`<circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2.6v3.2 M12 18.2v3.2 M2.6 12h3.2 M18.2 12h3.2 M5.35 5.35l2.3 2.3 M16.35 16.35l2.3 2.3 M18.65 5.35l-2.3 2.3 M7.65 16.35l-2.3 2.3"/>`),
+  Environment: ICON_WRAP(`<path d="M5 19.5C5 11 11 5 20.5 4c-.5 9.5-5.5 15.5-14.5 15.5z"/><path d="M5 19.5C7.5 14 11.5 10 16 7.5"/>`),
+  Inclusivity: ICON_WRAP(`<circle cx="12" cy="4.6" r="2.1"/><path d="M4.6 9.3c4.9 1.5 9.9 1.5 14.8 0 M12 10.5v4.4 M12 14.9l-3.6 5.6 M12 14.9l3.6 5.6"/>`),
+  Network: ICON_WRAP(`<circle cx="5.2" cy="6" r="2.3"/><circle cx="18.8" cy="6" r="2.3"/><circle cx="12" cy="18" r="2.3"/><path d="M7.4 6.6h9.2 M6.4 8.1l4.4 7.8 M17.6 8.1l-4.4 7.8"/>`),
+  Streetscape: ICON_WRAP(`<path d="M9 21h6 M12 21V9.5 M7.8 6.8C7.8 4.7 9.7 3 12 3s4.2 1.7 4.2 3.8V8.5H7.8z M6 11l1.5-2 M18 11l-1.5-2"/>`),
+};
+/* ════════════════════════════════════════════════════════════════
+   ISOMETRIC ISLAND ENGINE
+   Grid: 16 x 11 pebble-shaped island (a stylised Singapore).
+   Screen projection: x = OX + (gx-gy)*TW2 ; y = OY + (gx+gy)*TH2 - gz
+   ════════════════════════════════════════════════════════════════ */
+const svgNS="http://www.w3.org/2000/svg";
+const TW2=34, TH2=17, OX=515, OY=128, CLIFF=42;
+const stage=document.getElementById("stage");
+const stageWrap=document.getElementById("stage-wrap");
+
+function isoPt(gx,gy,gz=0){ return {x:OX+(gx-gy)*TW2, y:OY+(gx+gy)*TH2-gz}; }
+function pts(...ps){ return ps.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "); }
+function el(tag,attrs={}){ const e=document.createElementNS(svgNS,tag);
+  for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v); return e; }
+function poly(points,fill,extra={}){ return el("polygon",{points,fill,...extra}); }
+function shade(hex,f){
+  const n=parseInt(hex.slice(1),16);
+  let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  r=Math.min(255,Math.round(r*f));g=Math.min(255,Math.round(g*f));b=Math.min(255,Math.round(b*f));
+  return `rgb(${r},${g},${b})`;
+}
+
+/* island mask — a stylised Singapore. gx runs west→east, gy north→south.
+   Each row holds [firstCol,lastCol] spans; extra spans = offshore islets. */
+const MASK_ROWS=[
+  [[5,10]],[[3,12]],[[2,13]],[[1,14]],[[0,15]],[[0,15]],
+  [[1,14]],[[2,13]],[[3,12]],[[4,10]],[[6,9]],
+];
+function inIsland(gx,gy){
+  if(gy<0||gy>=MASK_ROWS.length) return false;
+  return MASK_ROWS[gy].some(([a,b])=>gx>=a&&gx<=b);
+}
+
+/* layers (paint order) */
+let L={};
+function buildStageBase(){
+  stage.innerHTML="";
+  const defs=el("defs");
+  defs.innerHTML=`
+    <linearGradient id="skyBase" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9FD2EA"/><stop offset="1" stop-color="#DFF2FB"/>
+    </linearGradient>
+    <linearGradient id="seaBase" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2D7DA8"/><stop offset="1" stop-color="#16486B"/>
+    </linearGradient>
+    <linearGradient id="skyFinale" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9FD2EA" id="skf1"/><stop offset="1" stop-color="#DFF2FB" id="skf2"/>
+    </linearGradient>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>`;
+  stage.appendChild(defs);
+
+  // sky + sea
+  stage.appendChild(el("rect",{x:0,y:0,width:1200,height:330,fill:"url(#skyBase)"}));
+  stage.appendChild(el("rect",{x:0,y:330,width:1200,height:310,fill:"url(#seaBase)"}));
+  // sun
+  stage.appendChild(el("circle",{cx:1050,cy:84,r:30,fill:"#FFE9B0",opacity:.9,filter:"url(#glow)"}));
+
+  // clouds (drifting)
+  const cloudLayer=el("g",{id:"clouds"});
+  [[140,70,1],[520,120,.8],[880,55,1.15]].forEach(([cx,cy,s],i)=>{
+    const c=el("g",{class:"anim-drift",style:`animation-duration:${70+i*26}s;animation-delay:-${i*22}s`});
+    const cl=el("g",{transform:`translate(${cx},${cy}) scale(${s})`,opacity:.85});
+    cl.appendChild(el("ellipse",{cx:0,cy:0,rx:42,ry:15,fill:"#FFFFFF"}));
+    cl.appendChild(el("ellipse",{cx:26,cy:-7,rx:26,ry:12,fill:"#FFFFFF"}));
+    cl.appendChild(el("ellipse",{cx:-28,cy:-4,rx:22,ry:10,fill:"#FFFFFF"}));
+    c.appendChild(cl); cloudLayer.appendChild(c);
+  });
+  stage.appendChild(cloudLayer);
+
+  // sky overlay used by the finale (crossfades over base sky+sea)
+  stage.appendChild(el("rect",{id:"sky-overlay",x:0,y:0,width:1200,height:640,fill:"url(#skyFinale)"}));
+
+  // island base
+  const base=el("g",{id:"base"});
+  const grassA="#5CBE82", grassB="#54B279";
+  for(let gy=0; gy<MASK_ROWS.length; gy++){
+    for(const [a,b] of MASK_ROWS[gy]) for(let gx=a; gx<=b; gx++){
+      const p0=isoPt(gx,gy), p1=isoPt(gx+1,gy), p2=isoPt(gx+1,gy+1), p3=isoPt(gx,gy+1);
+      base.appendChild(poly(pts(p0,p1,p2,p3), (gx+gy)%2?grassA:grassB));
+      // cliffs on south-west and south-east exposed edges
+      if(!inIsland(gx,gy+1)){ // SW face (between corners p3..p2)
+        base.appendChild(poly(pts(p3,p2,{x:p2.x,y:p2.y+CLIFF},{x:p3.x,y:p3.y+CLIFF}),"#8A5A3B"));
+        base.appendChild(poly(pts(p3,p2,{x:p2.x,y:p2.y+8},{x:p3.x,y:p3.y+8}),"#3F8A5C"));
+      }
+      if(!inIsland(gx+1,gy)){ // SE face (between corners p1..p2)
+        base.appendChild(poly(pts(p1,p2,{x:p2.x,y:p2.y+CLIFF},{x:p1.x,y:p1.y+CLIFF}),"#6E4530"));
+        base.appendChild(poly(pts(p1,p2,{x:p2.x,y:p2.y+8},{x:p1.x,y:p1.y+8}),"#357A50"));
+      }
+    }
+  }
+  stage.appendChild(base);
+
+  // gentle waves around the island
+  const waves=el("g",{id:"waves"});
+  [[300,505],[210,440],[930,470],[1010,400],[600,585],[480,560]].forEach(([cx,cy],i)=>{
+    const w=el("path",{d:`M ${cx-34} ${cy} q 17 -7 34 0 q 17 7 34 0`,stroke:"#CFEAF5",
+      "stroke-width":2.4,fill:"none",opacity:.5,class:"anim-wave",
+      style:`animation-delay:-${i*.7}s`});
+    waves.appendChild(w);
+  });
+  stage.appendChild(waves);
+
+  // props layer (depth-sorted) + fx + finale layers
+  stage.appendChild(el("g",{id:"props"}));
+  stage.appendChild(el("g",{id:"fx"}));
+  stage.appendChild(el("g",{id:"finale"}));
+
+  // finale title (in-canvas)
+  const ft=el("g",{id:"finale-title"});
+  const k=el("text",{x:600,y:46,"text-anchor":"middle",fill:"#FFFFFF","font-family":"Chakra Petch, sans-serif",
+    "font-size":"15","font-weight":"700","letter-spacing":"6",opacity:.85,id:"ft-kicker"});
+  k.textContent="SINGAPORE 2050";
+  const n=el("text",{x:600,y:84,"text-anchor":"middle",fill:"#FFB627","font-family":"Chakra Petch, sans-serif",
+    "font-size":"34","font-weight":"700","letter-spacing":"3",id:"ft-name",
+    style:"paint-order:stroke;stroke:#0B1426;stroke-width:6px;stroke-linejoin:round"});
+  ft.appendChild(k); ft.appendChild(n);
+  stage.appendChild(ft);
+
+  L={base:document.getElementById("base"), props:document.getElementById("props"),
+     fx:document.getElementById("fx"), finale:document.getElementById("finale"),
+     sky:document.getElementById("sky-overlay")};
+}
+
+/* depth-sorted insertion into the props layer */
+function addProp(g, depth){
+  g.dataset.depth=depth;
+  const kids=L.props.children;
+  for(let i=0;i<kids.length;i++){
+    if(parseFloat(kids[i].dataset.depth)>depth){ L.props.insertBefore(g,kids[i]); return g; }
+  }
+  L.props.appendChild(g); return g;
+}
+
+/* ── primitive builders ──────────────────────────────────────────
+   Every builder returns {g, depth, base:{x,y}} ; parts inside g carry
+   class "part rise|pop" so the build animator can stagger them.      */
+function part(node, mode){ node.classList.add("part",mode); return node; }
+function G(){ return el("g"); }
+
+function cuboid(gx,gy,fw,fd,h,c,{windows=0,glowTop=false}={}){
+  const g=G();
+  const top=poly(pts(isoPt(gx,gy,h),isoPt(gx+fw,gy,h),isoPt(gx+fw,gy+fd,h),isoPt(gx,gy+fd,h)),shade(c,1.28));
+  const se=poly(pts(isoPt(gx+fw,gy,h),isoPt(gx+fw,gy+fd,h),isoPt(gx+fw,gy+fd,0),isoPt(gx+fw,gy,0)),shade(c,.66));
+  const sw=poly(pts(isoPt(gx,gy+fd,h),isoPt(gx+fw,gy+fd,h),isoPt(gx+fw,gy+fd,0),isoPt(gx,gy+fd,0)),shade(c,.92));
+  const body=G(); body.appendChild(se); body.appendChild(sw); body.appendChild(top);
+  if(windows>0){
+    const wg=G();
+    const A=isoPt(gx,gy+fd,0), B=isoPt(gx+fw,gy+fd,0);
+    const rows=Math.max(1,Math.floor(h/22));
+    for(let r=0;r<rows;r++){
+      for(let wcol=0;wcol<windows;wcol++){
+        const u1=(wcol+0.22)/windows, u2=(wcol+0.78)/windows;
+        const z1=8+r*22, z2=z1+10;
+        const P=(u,z)=>({x:A.x+(B.x-A.x)*u, y:A.y+(B.y-A.y)*u - z});
+        wg.appendChild(poly(pts(P(u1,z2),P(u2,z2),P(u2,z1),P(u1,z1)),"#FFEFC2",{opacity:.85}));
+      }
+    }
+    body.appendChild(wg);
+  }
+  if(glowTop){
+    const t=isoPt(gx+fw/2,gy+fd/2,h+10);
+    body.appendChild(el("circle",{cx:t.x,cy:t.y,r:5,fill:"#FFE9B0",filter:"url(#glow)",class:"anim-blink"}));
+  }
+  g.appendChild(part(body,"rise"));
+  return {g, depth:gx+fw+gy+fd, base:isoPt(gx+fw/2,gy+fd/2,0)};
+}
+
+function flatTile(gx,gy,c,{dash=null,dots=false,inset=.08}={}){
+  const g=G(), i=inset;
+  const p0=isoPt(gx+i,gy+i,2),p1=isoPt(gx+1-i,gy+i,2),p2=isoPt(gx+1-i,gy+1-i,2),p3=isoPt(gx+i,gy+1-i,2);
+  const t=G();
+  t.appendChild(poly(pts(p0,p1,p2,p3),c));
+  const ctr=isoPt(gx+.5,gy+.5,2);
+  if(dash==="ew") t.appendChild(el("rect",{x:-9,y:-1.4,width:18,height:2.8,rx:1.4,fill:"#F4EFE4",
+      transform:`translate(${ctr.x},${ctr.y}) rotate(26.57)`,opacity:.85}));
+  if(dash==="ns") t.appendChild(el("rect",{x:-9,y:-1.4,width:18,height:2.8,rx:1.4,fill:"#F4EFE4",
+      transform:`translate(${ctr.x},${ctr.y}) rotate(-26.57)`,opacity:.85}));
+  if(dots){ [[-8,0],[0,-4],[8,0],[0,4]].forEach(([dx,dy])=>
+      t.appendChild(el("circle",{cx:ctr.x+dx,cy:ctr.y+dy,r:1.7,fill:"#F4EFE4",opacity:.9}))); }
+  g.appendChild(part(t,"pop"));
+  return {g, depth:gx+gy+0.4, base:ctr};
+}
+
+function tree(gx,gy,s=1,c="#3E9E63"){
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  const trunk=el("rect",{x:ctr.x-2.6*s,y:ctr.y-13*s,width:5.2*s,height:13*s,fill:"#7A5230",rx:1});
+  const can=G();
+  can.appendChild(el("circle",{cx:ctr.x,cy:ctr.y-22*s,r:12*s,fill:c}));
+  can.appendChild(el("circle",{cx:ctr.x-7*s,cy:ctr.y-15*s,r:8*s,fill:shade(c,1.18)}));
+  can.appendChild(el("circle",{cx:ctr.x+7*s,cy:ctr.y-16*s,r:8.5*s,fill:shade(c,.88)}));
+  g.appendChild(part(trunk,"rise")); g.appendChild(part(can,"pop"));
+  return {g, depth:gx+gy+1, base:ctr};
+}
+
+function flowers(gx,gy){
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  const cols=["#F2A33C","#E26FA8","#FFD37A","#E8EDF5"];
+  const f=G();
+  [[-10,2],[-2,-4],[7,1],[2,6],[12,-2]].forEach(([dx,dy],i)=>{
+    f.appendChild(el("circle",{cx:ctr.x+dx,cy:ctr.y+dy,r:2.6,fill:cols[i%4]}));
+    f.appendChild(el("rect",{x:ctr.x+dx-0.8,y:ctr.y+dy,width:1.6,height:5,fill:"#3E9E63"}));
+  });
+  g.appendChild(part(f,"pop"));
+  return {g, depth:gx+gy+0.6, base:ctr};
+}
+
+function lamp(gx,gy){
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  const pole=el("rect",{x:ctr.x-1.6,y:ctr.y-30,width:3.2,height:30,fill:"#C7D3E4",rx:1.4});
+  const head=el("circle",{cx:ctr.x,cy:ctr.y-32,r:4.4,fill:"#FFE9B0",filter:"url(#glow)"});
+  g.appendChild(part(pole,"rise")); g.appendChild(part(head,"pop"));
+  return {g, depth:gx+gy+1, base:ctr};
+}
+
+function bench(gx,gy){
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  const b=G();
+  b.appendChild(el("rect",{x:ctr.x-11,y:ctr.y-8,width:22,height:4,rx:2,fill:"#A9763F"}));
+  b.appendChild(el("rect",{x:ctr.x-9,y:ctr.y-4,width:3,height:5,fill:"#7A5230"}));
+  b.appendChild(el("rect",{x:ctr.x+6,y:ctr.y-4,width:3,height:5,fill:"#7A5230"}));
+  g.appendChild(part(b,"pop"));
+  return {g, depth:gx+gy+0.9, base:ctr};
+}
+
+function figure(gx,gy,dx=0,dy=0,c="#E8EDF5"){
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  const f=G();
+  f.appendChild(el("rect",{x:ctr.x+dx-2.6,y:ctr.y+dy-11,width:5.2,height:8.6,rx:2.6,fill:c}));
+  f.appendChild(el("circle",{cx:ctr.x+dx,cy:ctr.y+dy-14,r:3.1,fill:"#F5C9A2"}));
+  g.appendChild(part(f,"pop"));
+  return {g, depth:gx+gy+1.05, base:{x:ctr.x+dx,y:ctr.y+dy}};
+}
+
+function turbine(gx,gy){
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  const pole=el("rect",{x:ctr.x-2.4,y:ctr.y-62,width:4.8,height:62,fill:"#DDE6F2",rx:2});
+  const hubG=G();
+  hubG.appendChild(el("circle",{cx:ctr.x,cy:ctr.y-64,r:4,fill:"#F4F7FB"}));
+  const blades=el("g",{class:"anim-spin"});
+  for(let b=0;b<3;b++)
+    blades.appendChild(el("rect",{x:ctr.x-2,y:ctr.y-64-26,width:4,height:26,rx:2,fill:"#F4F7FB",
+      transform:`rotate(${b*120} ${ctr.x} ${ctr.y-64})`}));
+  hubG.appendChild(blades);
+  g.appendChild(part(pole,"rise")); g.appendChild(part(hubG,"pop"));
+  return {g, depth:gx+gy+1, base:ctr};
+}
+
+function solar(gx,gy){
+  const g=G();
+  const p0=isoPt(gx+.12,gy+.12,9),p1=isoPt(gx+.88,gy+.12,9),p2=isoPt(gx+.88,gy+.88,3),p3=isoPt(gx+.12,gy+.88,3);
+  const s=G();
+  s.appendChild(poly(pts(p0,p1,p2,p3),"#3D6FB3"));
+  s.appendChild(poly(pts(p0,p1,{x:p1.x,y:p1.y+2.5},{x:p0.x,y:p0.y+2.5}),"#9FC4F0",{opacity:.9}));
+  g.appendChild(part(s,"pop"));
+  return {g, depth:gx+gy+0.8, base:isoPt(gx+.5,gy+.5,0)};
+}
+
+function craneProp(gx,gy){
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  const mast=el("rect",{x:ctr.x-3,y:ctr.y-66,width:6,height:66,fill:"#F2A33C"});
+  const arm=G();
+  arm.appendChild(el("rect",{x:ctr.x-40,y:ctr.y-66,width:74,height:5,fill:"#F2A33C"}));
+  arm.appendChild(el("rect",{x:ctr.x-37,y:ctr.y-61,width:2,height:18,fill:"#C9842B"}));
+  arm.appendChild(el("rect",{x:ctr.x-43,y:ctr.y-44,width:14,height:10,fill:"#E2574C"}));
+  g.appendChild(part(mast,"rise")); g.appendChild(part(arm,"pop"));
+  return {g, depth:gx+gy+1, base:ctr};
+}
+
+function containers(gx,gy){
+  const g=G();
+  const mk=(dx,dy,h,c)=>{ const r=cuboid(gx+dx,gy+dy,.55,.55,h,c); return r.g.firstChild; };
+  g.appendChild(mk(0,0,10,"#E2574C"));
+  g.appendChild(mk(.4,.35,10,"#4F86D8"));
+  g.appendChild(mk(.12,.3,21,"#58B368"));
+  return {g, depth:gx+gy+1.2, base:isoPt(gx+.5,gy+.5,0)};
+}
+
+function vehicle(gx,gy,len,c,kind="car"){
+  // a small iso vehicle sitting on a road tile, facing E-W
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,2);
+  const v=G();
+  v.appendChild(el("rect",{x:-len/2,y:-7,width:len,height:9,rx:3.4,fill:c,
+    transform:`translate(${ctr.x},${ctr.y}) rotate(26.57)`}));
+  if(kind!=="car")
+    for(let w=0;w<Math.floor(len/9);w++)
+      v.appendChild(el("rect",{x:-len/2+3+w*9,y:-5,width:5.4,height:4,rx:1,fill:"#FFEFC2",
+        transform:`translate(${ctr.x},${ctr.y}) rotate(26.57)`}));
+  g.appendChild(part(v,"pop"));
+  return {g, depth:gx+gy+0.7, base:ctr};
+}
+
+function viaductPillar(gx,gy,h){
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  g.appendChild(part(el("rect",{x:ctr.x-4,y:ctr.y-h,width:8,height:h,fill:"#9AA8BE",rx:2}),"rise"));
+  return {g, depth:gx+gy+0.95, base:ctr};
+}
+
+function viaductDeck(gx1,gx2,gy,h){
+  const g=G();
+  const a=isoPt(gx1,gy+.5,h), b=isoPt(gx2+1,gy+.5,h);
+  const d=G();
+  d.appendChild(el("path",{d:`M ${a.x} ${a.y} L ${b.x} ${b.y}`,stroke:"#B9C6DA","stroke-width":9,"stroke-linecap":"round"}));
+  d.appendChild(el("path",{d:`M ${a.x} ${a.y} L ${b.x} ${b.y}`,stroke:"#8A98B0","stroke-width":2.4,"stroke-dasharray":"6 7"}));
+  g.appendChild(part(d,"pop"));
+  return {g, depth:gx2+gy+1.4, base:isoPt((gx1+gx2)/2,gy+.5,0)};
+}
+
+function tunnelCutaway(){
+  // a bore cut through the island's front cliff — the underground MRT,
+  // visible Grow Island-style in cutaway, with a train shuttling inside
+  const g=G();
+  const a=isoPt(6.55,11), b=isoPt(9.4,11);
+  const dy=20;                            // depth of the bore below the grass lip
+  const A={x:a.x,y:a.y+dy}, B={x:b.x,y:b.y+dy};
+  const cut=G();
+  // bore
+  cut.appendChild(el("path",{d:`M ${A.x} ${A.y} L ${B.x} ${B.y}`,
+    stroke:"#10182A","stroke-width":16,"stroke-linecap":"round"}));
+  // track bed + rail
+  cut.appendChild(el("path",{d:`M ${A.x} ${A.y+5} L ${B.x} ${B.y+5}`,
+    stroke:"#2A3950","stroke-width":3,"stroke-linecap":"round"}));
+  // portal rims at each end
+  cut.appendChild(el("circle",{cx:A.x,cy:A.y,r:9,fill:"none",stroke:"#8A98B0","stroke-width":3}));
+  cut.appendChild(el("circle",{cx:B.x,cy:B.y,r:9,fill:"none",stroke:"#8A98B0","stroke-width":3}));
+  g.appendChild(part(cut,"pop"));
+  // the underground train
+  const mid={x:(A.x+B.x)/2,y:(A.y+B.y)/2};
+  const tr=el("g",{class:"anim-shuttle-tunnel"});
+  tr.appendChild(el("rect",{x:-17,y:-5.5,width:34,height:9,rx:4.4,fill:"#F2695C",
+    transform:`translate(${mid.x},${mid.y}) rotate(26.57)`}));
+  for(let w=0;w<3;w++)
+    tr.appendChild(el("rect",{x:-12+w*9,y:-3.5,width:5.5,height:4,rx:1.2,fill:"#FFEFC2",opacity:.95,
+      transform:`translate(${mid.x},${mid.y}) rotate(26.57)`}));
+  g.appendChild(part(tr,"pop"));
+  return {g, depth:99, base:isoPt(8,10.2,0)};
+}
+function mrtEntrance(gx,gy){
+  // small surface station entrance linking down to the tunnel
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  const r=cuboid(gx+.22,gy+.22,.56,.56,13,"#C0463B",{});
+  g.appendChild(r.g.firstChild);
+  const sign=el("circle",{cx:ctr.x,cy:ctr.y-19,r:3.6,fill:"#FFE9B0",filter:"url(#glow)",class:"anim-blink"});
+  g.appendChild(part(sign,"pop"));
+  return {g, depth:gx+gy+1, base:ctr};
+}
+function tunnelRoute(){
+  // dashed alignment on the surface, hinting at the line running beneath
+  const g=G();
+  const a=isoPt(6.4,9.5,3), b=isoPt(9.6,9.5,3);
+  g.appendChild(part(el("path",{d:`M ${a.x} ${a.y} L ${b.x} ${b.y}`,
+    stroke:"#F2695C","stroke-width":2.6,"stroke-dasharray":"5 6",opacity:.65,
+    "stroke-linecap":"round"}),"pop"));
+  return {g, depth:15.4, base:isoPt(8,9.5,0)};
+}
+function train(gx,gy,h){
+  const g=G(), a=isoPt(gx+.5,gy+.5,h+7);
+  const t=el("g",{class:"anim-shuttle-ew"});
+  t.appendChild(el("rect",{x:-26,y:-7,width:52,height:11,rx:5,fill:"#F2695C",
+    transform:`translate(${a.x},${a.y}) rotate(26.57)`}));
+  for(let w=0;w<4;w++)
+    t.appendChild(el("rect",{x:-21+w*12,y:-5,width:7,height:5,rx:1.4,fill:"#0B1426",opacity:.65,
+      transform:`translate(${a.x},${a.y}) rotate(26.57)`}));
+  g.appendChild(part(t,"pop"));
+  return {g, depth:gx+gy+1.5, base:a};
+}
+
+function gantry(gx,gy){
+  const g=G();
+  const a=isoPt(gx+.1,gy+.05,0), b=isoPt(gx+.95,gy+.95,0);
+  const fr=G();
+  fr.appendChild(el("rect",{x:a.x-2,y:a.y-34,width:4,height:34,fill:"#5BA8F5"}));
+  fr.appendChild(el("rect",{x:b.x-2,y:b.y-34,width:4,height:34,fill:"#5BA8F5"}));
+  fr.appendChild(el("path",{d:`M ${a.x} ${a.y-32} L ${b.x} ${b.y-32}`,stroke:"#5BA8F5","stroke-width":4}));
+  fr.appendChild(el("circle",{cx:(a.x+b.x)/2,cy:(a.y+b.y)/2-32,r:3.4,fill:"#FFE9B0",class:"anim-blink"}));
+  g.appendChild(part(fr,"rise"));
+  return {g, depth:gx+gy+1.1, base:isoPt(gx+.5,gy+.5,0)};
+}
+
+function ramp(gx,gy,c="#C77DDA"){
+  const g=G();
+  const p0=isoPt(gx+.15,gy+.8,14),p1=isoPt(gx+.5,gy+.95,14),
+        p2=isoPt(gx+.95,gy+.55,0),p3=isoPt(gx+.6,gy+.35,0);
+  const r=G();
+  r.appendChild(poly(pts(p0,p1,p2,p3),shade(c,1.1)));
+  r.appendChild(poly(pts(p1,p2,{x:p2.x,y:p2.y+3},{x:p1.x,y:p1.y+3}),shade(c,.7)));
+  g.appendChild(part(r,"pop"));
+  return {g, depth:gx+gy+0.85, base:isoPt(gx+.5,gy+.5,0)};
+}
+
+function arch(gx,gy,c="#C77DDA"){
+  const g=G();
+  const a=isoPt(gx+.15,gy+.5,0), b=isoPt(gx+1.7,gy+.5,0);
+  const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2-58};
+  const arc=el("path",{d:`M ${a.x} ${a.y} Q ${mid.x} ${mid.y} ${b.x} ${b.y}`,
+    stroke:c,"stroke-width":7,fill:"none","stroke-linecap":"round"});
+  g.appendChild(part(arc,"rise"));
+  return {g, depth:gx+gy+1.6, base:isoPt(gx+.8,gy+.5,0)};
+}
+
+function canopyWalk(gx,gy){
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  const roofP=[isoPt(gx+.08,gy+.2,24),isoPt(gx+.92,gy+.2,24),isoPt(gx+.92,gy+.8,24),isoPt(gx+.08,gy+.8,24)];
+  const c=G();
+  c.appendChild(el("rect",{x:ctr.x-14,y:ctr.y-22,width:3,height:22,fill:"#2E8E9E"}));
+  c.appendChild(el("rect",{x:ctr.x+11,y:ctr.y-22,width:3,height:22,fill:"#2E8E9E"}));
+  c.appendChild(poly(pts(...roofP),"#56C8D8",{opacity:.95}));
+  g.appendChild(part(c,"rise"));
+  return {g, depth:gx+gy+1.15, base:ctr};
+}
+
+function radar(gx,gy){
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  const pole=el("rect",{x:ctr.x-2,y:ctr.y-26,width:4,height:26,fill:"#9AA8BE"});
+  const dish=el("g",{class:"anim-spin",style:"animation-duration:5s"});
+  dish.appendChild(el("path",{d:`M ${ctr.x-9} ${ctr.y-30} a 9 9 0 0 1 18 0 z`,fill:"#DDE6F2"}));
+  g.appendChild(part(pole,"rise")); g.appendChild(part(dish,"pop"));
+  return {g, depth:gx+gy+1, base:ctr};
+}
+/* ════════════════════════════════════════════════════════════════
+   SECTOR LAYOUT — six sectors interleaved across one island.
+   PROPS[sector][level-1] = list of builder thunks. Levels are
+   cumulative: the island keeps everything it has built.
+   ════════════════════════════════════════════════════════════════ */
+const ROAD="#2A3950", PATH="#E8DFC8", PARK="#7ED49B", CYCLE="#3E9E63";
+
+const PROPS={
+  Network:[
+    [ // L1 — roads cross the island
+      ...range(1,14).map(gx=>()=>flatTile(gx,5,ROAD,{dash:"ew"})),
+      ...[1,2,3,4,6,7,8,9].map(gy=>()=>flatTile(8,gy,ROAD,{dash:"ns"})),
+      ()=>vehicle(3,5,16,"#E8EDF5","car"),
+    ],
+    [ // L2 — buses
+      ()=>vehicle(10,5,30,"#58B368","bus"),
+      ()=>vehicle(8,2,26,"#58B368","bus"),
+    ],
+    [ // L3 — MRT: elevated viaduct in the north, underground line in the south
+      ()=>viaductPillar(3,2,40), ()=>viaductPillar(6,2,40),
+      ()=>viaductPillar(9,2,40), ()=>viaductPillar(12,2,40),
+      ()=>viaductDeck(3,12,2,40),
+      ()=>train(7,2,40),
+      ()=>tunnelRoute(), ()=>mrtEntrance(6,9), ()=>mrtEntrance(9,9),
+      ()=>tunnelCutaway(),
+    ],
+    [ // L4 — cycling lane south of the main road
+      ...range(2,13,2).map(gx=>()=>flatTile(gx,6,CYCLE,{dash:"ew"})),
+      ()=>vehicle(6,6,12,"#FFD37A","car"),
+    ],
+    [ // L5 — pedestrian link over the road
+      ()=>canopyWalk(11,5), ()=>figure(11,4,0,4), ()=>figure(12,5,-6,0,"#FFD37A"),
+    ],
+  ],
+  Economy:[
+    [ ()=>cuboid(5,6,.8,.8,22,"#C9842B",{windows:2}) ],                       // shophouse
+    [ ()=>cuboid(12,7,.95,.85,30,"#B0773A",{windows:3}),                       // factory
+      ()=>cuboid(12.62,7.05,.22,.22,46,"#8A5E2E") ],                           // chimney
+    [ ()=>craneProp(14,4), ()=>containers(14.2,4.7) ],                         // port
+    [ ()=>cuboid(10,6,.85,.85,78,"#E2B45A",{windows:3}) ],                     // office tower
+    [ ()=>cuboid(9,7,.8,.8,118,"#F2A33C",{windows:3,glowTop:true}) ],          // global spire
+  ],
+  Engineering:[
+    [ ()=>cuboid(3,3,.9,.8,24,"#4F86C9",{windows:2}) ],                        // works depot
+    [ ()=>cuboid(2,3,.6,.6,16,"#3D6FA8"), ()=>radar(2.2,2.6) ],                // rail yard + radar
+    [ ()=>gantry(4,5) ],                                                       // smart gantry over road
+    [ ()=>cuboid(12,2,.5,.5,58,"#5BA8F5"),                                     // signal tower
+      ()=>signalLights(12,2,58) ],
+    [ ()=>antenna(2,2,72), ()=>antenna(1.5,2.4,52), ()=>antenna(2.6,2.5,52) ], // antenna array
+  ],
+  Environment:[
+    [ ()=>tree(1,4), ()=>tree(13,6), ()=>tree(6,2) ],
+    [ ()=>flatTile(4,7,PARK,{inset:.04}), ()=>flatTile(5,7,PARK,{inset:.04}),
+      ()=>flatTile(4,8,PARK,{inset:.04}),
+      ()=>tree(5,8,.9), ()=>tree(10,1,.95) ],
+    [ ()=>flowers(2,4), ()=>flowers(11,2), ()=>flowers(6,6), ()=>tree(12,1,.85) ],
+    [ ()=>tree(4,7,1.25,"#2E8B57"), ()=>tree(3,7,1.05,"#2E8B57"), ()=>tree(1,6,1.1,"#2E8B57") ],
+    [ ()=>turbine(0,4), ()=>solar(11,8), ()=>solar(12,8) ],
+  ],
+  Inclusivity:[
+    [ ()=>cuboid(7,4,.85,.85,26,"#A75BBE",{windows:2}) ],                      // station entrance
+    [ ()=>ramp(6,4) ],
+    [ ()=>flatTile(4,4,PATH,{dots:true}), ()=>flatTile(5,4,PATH,{dots:true}) ],
+    [ ()=>cuboid(7,3,.5,.5,52,"#C77DDA",{windows:1}) ],                        // lift tower
+    [ ()=>arch(6.8,4.5), ()=>figure(7,5,-8,2), ()=>figure(7,5,6,5,"#FFD37A"), ()=>figure(6,5,2,-2,"#9BE0C8") ],
+  ],
+  Streetscape:[
+    [ ()=>flatTile(10,3,PATH), ()=>flatTile(11,3,PATH), ()=>flatTile(12,3,PATH) ],
+    [ ()=>flatTile(9,4,"#BFE3DA"), ()=>flatTile(10,4,"#BFE3DA"), ()=>flatTile(11,4,"#BFE3DA") ],
+    [ ()=>lamp(2,6), ()=>lamp(7,6), ()=>lamp(12,4), ()=>bench(3,8) ],
+    [ ()=>canopyWalk(6,3), ()=>flowers(5,3) ],                                 // station-as-place plaza
+    [ ()=>canopyWalk(10,3), ()=>canopyWalk(12,3) ],                            // sheltered walkway
+  ],
+};
+
+function range(a,b,step=1){ const r=[]; for(let i=a;i<=b;i+=step) r.push(i); return r; }
+function antenna(gx,gy,h){
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  const mast=el("rect",{x:ctr.x-1.8,y:ctr.y-h,width:3.6,height:h,fill:"#5BA8F5",rx:1.6});
+  const tip=el("circle",{cx:ctr.x,cy:ctr.y-h-4,r:3.8,fill:"#BFE0FF",filter:"url(#glow)",class:"anim-blink"});
+  g.appendChild(part(mast,"rise")); g.appendChild(part(tip,"pop"));
+  return {g, depth:gx+gy+1, base:ctr};
+}
+function signalLights(gx,gy,h){
+  const g=G(), ctr=isoPt(gx+.5,gy+.5,0);
+  const box=G();
+  box.appendChild(el("rect",{x:ctr.x-12,y:ctr.y-h-16,width:24,height:14,rx:3,fill:"#28486E"}));
+  [["#E2574C",-7],["#FFD37A",0],["#58B368",7]].forEach(([c,dx])=>
+    box.appendChild(el("circle",{cx:ctr.x+dx,cy:ctr.y-h-9,r:2.8,fill:c})));
+  g.appendChild(part(box,"pop"));
+  return {g, depth:gx+gy+1.05, base:ctr};
+}
+
+/* anchor point per sector for floating chips (its first L1 prop) */
+const CHIP_ANCHOR={};
+
+/* ════════════════════════════════════════════════════════════════
+   BUILD ANIMATOR — survey markers → scaffold → pieces rise with
+   dust → settle sparkle. ~4.5s per placement; quicker cascades.
+   ════════════════════════════════════════════════════════════════ */
+function reducedMotion(){ return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+function wait(ms){ return new Promise(r=>setTimeout(r, reducedMotion()?0:ms)); }
+
+function surveyMarker(base){
+  const m=el("g",{class:"marker"});
+  m.appendChild(el("polygon",{points:pts(
+    {x:base.x,y:base.y-TH2*.95},{x:base.x+TW2*.95,y:base.y},
+    {x:base.x,y:base.y+TH2*.95},{x:base.x-TW2*.95,y:base.y}),
+    fill:"none",stroke:"#FFB627","stroke-width":2,"stroke-dasharray":"6 5"}));
+  m.appendChild(el("rect",{x:base.x-TW2*.8,y:base.y-14,width:2,height:14,fill:"#FFB627"}));
+  m.appendChild(el("polygon",{points:`${base.x-TW2*.8+2},${base.y-14} ${base.x-TW2*.8+12},${base.y-11} ${base.x-TW2*.8+2},${base.y-8}`,fill:"#FFB627"}));
+  L.fx.appendChild(m);
+  requestAnimationFrame(()=>m.classList.add("on"));
+  return m;
+}
+function scaffoldAt(base,h=44){
+  const s=el("g",{class:"scaffold"});
+  const w=TW2*1.1;
+  [[-w/2],[0],[w/2]].forEach(([dx])=>
+    s.appendChild(el("rect",{x:base.x+dx-1.4,y:base.y-h,width:2.8,height:h,fill:"#FFB627",opacity:.9})));
+  [h*.35,h*.75].forEach(z=>
+    s.appendChild(el("rect",{x:base.x-w/2,y:base.y-z,width:w,height:2.4,fill:"#FFB627",opacity:.75})));
+  L.fx.appendChild(s);
+  requestAnimationFrame(()=>s.classList.add("on"));
+  return s;
+}
+function dustPuff(base){
+  if(reducedMotion()) return;
+  for(let i=0;i<3;i++){
+    const c=el("circle",{cx:base.x+(i-1)*9,cy:base.y-2,r:5+i*1.5,fill:"#C9BFAF",opacity:.7,class:"puff",
+      style:`animation-delay:${i*70}ms`});
+    L.fx.appendChild(c); setTimeout(()=>c.remove(),900);
+  }
+}
+function sparkleAt(base){
+  if(reducedMotion()) return;
+  for(let i=0;i<6;i++){
+    const a=(i/6)*Math.PI*2;
+    const c=el("circle",{cx:base.x+Math.cos(a)*16,cy:base.y-14+Math.sin(a)*10,r:2.6,
+      fill:"#FFD37A",class:"spark",style:`animation-delay:${i*45}ms`});
+    L.fx.appendChild(c); setTimeout(()=>c.remove(),950);
+  }
+}
+function landParts(g, partStagger, baseDelay=0){
+  const parts=g.querySelectorAll(".part");
+  parts.forEach((p,i)=>{
+    const d=baseDelay+i*partStagger;
+    if(reducedMotion()){ p.classList.add("landed"); }
+    else setTimeout(()=>p.classList.add("landed"), d);
+  });
+  return parts.length;
+}
+function floatChipAt(base,text){
+  const r=stage.getBoundingClientRect();
+  const scale=r.width/1200;
+  const chip=document.createElement("div");
+  chip.className="chip"; chip.textContent=text;
+  chip.style.left=(base.x*scale)+"px";
+  chip.style.top=Math.max(8,(base.y-46)*scale)+"px";
+  stageWrap.appendChild(chip);
+  setTimeout(()=>chip.remove(),1500);
+}
+
+let LAST_BASE={};
+async function buildLevel(sector, level, mode){
+  const builders=PROPS[sector][level-1]||[];
+  const made=builders.map(b=>{ const r=b(); addProp(r.g,r.depth); return r; });
+  if(made.length===0) return;
+  if(level===1 && !CHIP_ANCHOR[sector]) CHIP_ANCHOR[sector]=made[0].base;
+  LAST_BASE[sector]=made[Math.floor(made.length/2)].base;
+
+  if(mode==="place"){
+    // 1 — survey
+    const markers=made.map(m=>surveyMarker(m.base));
+    audio.whoosh();
+    await wait(520);
+    // 2 — scaffold on the main site
+    const sc=scaffoldAt(made[0].base);
+    audio.tick(); await wait(580);
+    // 3 — pieces rise across the island
+    const propStagger=Math.min(190, 2100/made.length);
+    made.forEach((m,i)=>{
+      const d=i*propStagger;
+      setTimeout(()=>{ dustPuff(m.base); audio.tick(); }, reducedMotion()?0:d);
+      landParts(m.g, 110, d);
+    });
+    await wait(made.length*propStagger+850);
+    // 4 — settle
+    markers.forEach(m=>m.classList.add("fadeout"));
+    sc.classList.add("fadeout");
+    setTimeout(()=>{ markers.forEach(m=>m.remove()); sc.remove(); }, reducedMotion()?0:500);
+    sparkleAt(made[0].base);
+    audio.settle();
+    await wait(620);
+  } else { // cascade — quicker, no scaffold
+    const propStagger=Math.min(130, 900/made.length);
+    made.forEach((m,i)=>{
+      const d=i*propStagger;
+      setTimeout(()=>dustPuff(m.base), reducedMotion()?0:d);
+      landParts(m.g, 80, d);
+    });
+    audio.levelUp();
+    await wait(made.length*propStagger+700);
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   AUDIO — procedural Web Audio, no assets
+   ════════════════════════════════════════════════════════════════ */
+const audio={
+  ctx:null, muted:false,
+  ensure(){ if(!this.ctx){ try{ this.ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } },
+  tone(freq,dur=.1,type="square",vol=.11,when=0){
+    if(this.muted||!this.ctx) return;
+    const t=this.ctx.currentTime+when;
+    const o=this.ctx.createOscillator(), g=this.ctx.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t); o.stop(t+dur+.02);
+  },
+  click(i){ this.tone(280+i*46,.09,"square",.1); },
+  tick(){ this.tone(170+Math.random()*40,.05,"square",.08); },
+  whoosh(){ if(this.muted||!this.ctx) return;
+    const t=this.ctx.currentTime, o=this.ctx.createOscillator(), g=this.ctx.createGain();
+    o.type="sine"; o.frequency.setValueAtTime(640,t); o.frequency.exponentialRampToValueAtTime(160,t+.3);
+    g.gain.setValueAtTime(.09,t); g.gain.exponentialRampToValueAtTime(.001,t+.32);
+    o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t+.35); },
+  levelUp(){ this.tone(420,.08,"sine",.1); this.tone(630,.1,"sine",.1,.07); },
+  settle(){ [523,659].forEach((f,i)=>this.tone(f,.12,"triangle",.11,i*.08)); },
+  fanfare(){ [392,523,659,784,1046].forEach((f,i)=>this.tone(f,.26,"triangle",.12,i*.13)); },
+  sting(){ [392,370,311,262].forEach((f,i)=>this.tone(f,.3,"triangle",.11,i*.17)); },
+};
+document.getElementById("mute").addEventListener("click",e=>{
+  audio.muted=!audio.muted;
+  e.target.textContent=audio.muted?"Sound: off":"Sound: on";
+  e.target.setAttribute("aria-pressed",audio.muted);
+});
+
+/* ════════════════════════════════════════════════════════════════
+   NINE FINALES — the island becomes the future
+   ════════════════════════════════════════════════════════════════ */
+function fin(node){ L.finale.appendChild(node); return node; }
+function finPop(node,delay=0){
+  node.classList.add("part","pop"); fin(node);
+  if(reducedMotion()) node.classList.add("landed");
+  else setTimeout(()=>node.classList.add("landed"),delay);
+  return node;
+}
+function drone(x,y,delay){
+  const d=el("g",{class:"anim-bob",style:`animation-delay:-${delay}s`});
+  d.appendChild(el("rect",{x:x-8,y:y-4,width:16,height:7,rx:3,fill:"#28486E"}));
+  d.appendChild(el("rect",{x:x-13,y:y-6,width:6,height:2.4,rx:1,fill:"#5BA8F5"}));
+  d.appendChild(el("rect",{x:x+7,y:y-6,width:6,height:2.4,rx:1,fill:"#5BA8F5"}));
+  d.appendChild(el("circle",{cx:x,cy:y+5,r:2,fill:"#7FE3FF",class:"anim-blink"}));
+  return d;
+}
+function fogBlob(x,y,rx,delay){
+  return el("ellipse",{cx:x,cy:y,rx,ry:rx*.38,fill:"#D7DBE0",opacity:.26,
+    class:"anim-fog",style:`animation-delay:-${delay}s`});
+}
+function butterfly(x,y,delay,c="#F2A33C"){
+  const b=el("g",{class:"anim-flutter",style:`animation-delay:-${delay}s`});
+  b.appendChild(el("circle",{cx:x-3,cy:y,r:3.4,fill:c}));
+  b.appendChild(el("circle",{cx:x+3,cy:y,r:3.4,fill:shade(c,1.2)}));
+  return b;
+}
+function bird(x,y,dur){
+  const g=el("g",{class:"anim-drift",style:`animation-duration:${dur}s`});
+  g.appendChild(el("path",{d:`M ${x-7} ${y} q 7 -7 14 0`,stroke:"#3A4A60","stroke-width":2.2,fill:"none"}));
+  return g;
+}
+function roadPulse(d){
+  return el("path",{d,stroke:"#7FE3FF","stroke-width":3,fill:"none",opacity:.8,
+    "stroke-dasharray":"10 14",class:"anim-pulse",filter:"url(#glow)"});
+}
+const ROAD_EW_D=()=>{const a=isoPt(1,5.5,3),b=isoPt(15,5.5,3);return `M ${a.x} ${a.y} L ${b.x} ${b.y}`;};
+const ROAD_NS_D=()=>{const a=isoPt(8.5,1,3),b=isoPt(8.5,10,3);return `M ${a.x} ${a.y} L ${b.x} ${b.y}`;};
+
+const FINALES={
+  "Tech Metropolis":{ sky:["#0A1033","#27408B"], filter:"saturate(1.15) brightness(1.04)",
+    mood:"bright", titleInk:"light",
+    build(){
+      for(let i=0;i<26;i++) finPop(el("circle",{cx:Math.random()*1200,cy:Math.random()*200,
+        r:Math.random()*1.4+.5,fill:"#CFE3FF",opacity:.8}), i*40);
+      const cb=isoPt(10,7,120);
+      finPop(drone(cb.x-30,cb.y-26,0),300);
+      finPop(drone(cb.x+44,cb.y+6,1.1),520);
+      finPop(drone(cb.x+6,cb.y-60,2),740);
+      finPop(roadPulse(ROAD_EW_D()),600); finPop(roadPulse(ROAD_NS_D()),800);
+    }},
+  "Car Kingdom":{ sky:["#6B5A4A","#A8836B"], filter:"sepia(.28) saturate(.95)",
+    mood:"dark", titleInk:"light",
+    build(){
+      [[3,5],[5,5],[6,5],[9,5],[12,5],[8,3],[8,7]].forEach(([gx,gy],i)=>{
+        const v=vehicle(gx,gy,15,["#E8EDF5","#C9842B","#9AA8BE"][i%3],"car");
+        addProp(v.g,v.depth); landParts(v.g,60,i*160);
+      });
+      finPop(fogBlob(380,300,150,0),400); finPop(fogBlob(820,330,180,3),700);
+    }},
+  "Garden City":{ sky:["#FFD9A0","#FFF3D6"], filter:"saturate(1.3) brightness(1.06)",
+    mood:"bright", titleInk:"dark",
+    build(){
+      [[1,3],[4,2],[7,1],[11,1],[13,2],[7,8],[10,8]].forEach(([gx,gy],i)=>{
+        const t=tree(gx,gy,.9+Math.random()*.4); addProp(t.g,t.depth); landParts(t.g,80,i*150);
+      });
+      [[3,4],[10,7]].forEach(([gx,gy],i)=>{ const f=flowers(gx,gy); addProp(f.g,f.depth); landParts(f.g,60,400+i*200); });
+      const c=isoPt(6,4,60);
+      finPop(butterfly(c.x,c.y,0),600);
+      finPop(butterfly(c.x+160,c.y+40,2,"#E26FA8"),800);
+      finPop(butterfly(c.x-120,c.y+70,3.4,"#9BE0C8"),1000);
+      fin(bird(0,120,46)); fin(bird(0,90,60));
+    }},
+  "Resilient City":{ sky:["#0E3A4A","#1B6B62"], filter:"saturate(1.12)",
+    mood:"bright", titleInk:"light",
+    build(){
+      finPop(el("path",{d:"M -50 120 Q 300 40 620 110 T 1260 90",stroke:"#7FFFC9","stroke-width":34,
+        fill:"none",opacity:.25,class:"anim-aurora"}),200);
+      finPop(el("path",{d:"M -50 180 Q 360 90 700 160 T 1260 150",stroke:"#7FE3FF","stroke-width":24,
+        fill:"none",opacity:.2,class:"anim-aurora",style:"animation-delay:-2.4s"}),420);
+      finPop(roadPulse(ROAD_EW_D()),600); finPop(roadPulse(ROAD_NS_D()),760);
+      const t=turbine(4,9); addProp(t.g,t.depth); landParts(t.g,90,900);
+    }},
+  "Inclusive City":{ sky:["#FFC2A0","#FFE8D0"], filter:"saturate(1.12) brightness(1.05)",
+    mood:"bright", titleInk:"dark",
+    build(){
+      [[7,5,-14,3],[7,5,12,6],[6,5,0,-1],[8,5,4,8],[6,4,-6,8],[7,4,16,12]].forEach(([gx,gy,dx,dy],i)=>{
+        const f=figure(gx,gy,dx,dy,["#E8EDF5","#FFD37A","#9BE0C8","#F2A0C0"][i%4]);
+        addProp(f.g,f.depth); landParts(f.g,60,i*170);
+      });
+      const a=isoPt(2.5,6.5,30), b=isoPt(7.5,6.5,30);
+      const bunt=el("g",{});
+      bunt.appendChild(el("path",{d:`M ${a.x} ${a.y} Q ${(a.x+b.x)/2} ${(a.y+b.y)/2+16} ${b.x} ${b.y}`,
+        stroke:"#C77DDA","stroke-width":1.6,fill:"none"}));
+      for(let i=1;i<8;i++){
+        const u=i/8, x=a.x+(b.x-a.x)*u, y=a.y+(b.y-a.y)*u+Math.sin(u*Math.PI)*15;
+        bunt.appendChild(el("polygon",{points:`${x-4},${y} ${x+4},${y} ${x},${y+7}`,
+          fill:["#F2A33C","#56C8D8","#E26FA8"][i%3]}));
+      }
+      finPop(bunt,900);
+    }},
+  "People's Network":{ sky:["#9FD8F0","#E8F7FF"], filter:"saturate(1.1)",
+    mood:"bright", titleInk:"dark",
+    build(){
+      const b1=vehicle(5,5,30,"#58B368","bus"); addProp(b1.g,b1.depth); landParts(b1.g,60,150);
+      const b2=vehicle(12,5,30,"#4F86D8","bus"); addProp(b2.g,b2.depth); landParts(b2.g,60,330);
+      [[4,6],[9,6]].forEach(([gx,gy],i)=>{
+        const f=figure(gx,gy,0,0,"#F2695C"); addProp(f.g,f.depth); landParts(f.g,60,500+i*180);
+      });
+      fin(bird(0,100,40));
+      finPop(roadPulse(ROAD_EW_D()),700);
+    }},
+  "Divided City":{ sky:["#3A2D52","#7A5A78"], filter:"contrast(1.08)",
+    mood:"dark", titleInk:"light",
+    build(){
+      const split=isoPt(8.5,5.5,0).x;
+      finPop(el("rect",{x:0,y:0,width:split,height:640,fill:"#0B1426",opacity:.32}),300);
+      finPop(el("rect",{x:split,y:0,width:1200-split,height:640,fill:"#FFB627",opacity:.10}),300);
+      range(1,9,2).forEach((gy,i)=>{
+        const p=isoPt(8,gy+.5,0);
+        finPop(el("rect",{x:p.x-1.8,y:p.y-18,width:3.6,height:18,fill:"#5A6470"}),500+i*120);
+      });
+    }},
+  "Balanced Town":{ sky:["#BFE3FF","#FFE9C9"], filter:"saturate(1.08)",
+    mood:"bright", titleInk:"dark",
+    build(){
+      finPop(el("path",{d:"M 180 330 Q 600 60 1020 330",stroke:"#FFB627","stroke-width":9,
+        fill:"none",opacity:.4}),200);
+      finPop(el("path",{d:"M 200 330 Q 600 84 1000 330",stroke:"#56C8D8","stroke-width":9,
+        fill:"none",opacity:.35}),320);
+      finPop(el("path",{d:"M 220 330 Q 600 108 980 330",stroke:"#C77DDA","stroke-width":9,
+        fill:"none",opacity:.3}),440);
+      if(!reducedMotion()) for(let i=0;i<16;i++){
+        const c=el("rect",{x:140+Math.random()*920,y:-20,width:6,height:9,rx:1.5,
+          fill:["#F2A33C","#56C8D8","#C77DDA","#5BC489","#F2695C"][i%5],
+          class:"anim-fall",style:`animation-delay:${i*180}ms`});
+        fin(c); setTimeout(()=>c.remove(),5200);
+      }
+      [[5,5],[10,6]].forEach(([gx,gy],i)=>{
+        const f=figure(gx,gy,0,0); addProp(f.g,f.depth); landParts(f.g,60,600+i*160);
+      });
+      fin(bird(0,110,50));
+    }},
+  "Stagnant Town":{ sky:["#5A6470","#8E939B"], filter:"grayscale(.55) brightness(.92)",
+    mood:"dark", titleInk:"light",
+    build(){
+      finPop(fogBlob(330,290,170,0),200);
+      finPop(fogBlob(720,330,200,3),420);
+      finPop(fogBlob(540,250,140,6),640);
+    }},
+};
+
+async function runFinale(future){
+  const spec=FINALES[future];
+  document.getElementById("skf1").setAttribute("stop-color",spec.sky[0]);
+  document.getElementById("skf2").setAttribute("stop-color",spec.sky[1]);
+  L.sky.classList.add("on");
+  L.props.style.filter=spec.filter||"";
+  L.base.style.filter=spec.filter||"";
+  await wait(1000);
+  spec.build();
+  const ink=spec.titleInk==="dark";
+  document.getElementById("ft-kicker").setAttribute("fill",ink?"#0B1426":"#FFFFFF");
+  document.getElementById("ft-name").style.stroke=ink?"#FFF6E0":"#0B1426";
+  document.getElementById("ft-name").textContent="THE "+future.toUpperCase();
+  document.getElementById("finale-title").classList.add("on");
+  audio[spec.mood==="dark"?"sting":"fanfare"]();
+  await wait(2600);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   GAME UI + FLOW
+   ════════════════════════════════════════════════════════════════ */
+const gm=new GameManager();
+const cardsEl=document.getElementById("cards");
+const dashesEl=document.getElementById("dashes");
+const trendEl=document.getElementById("trend");
+const tip=document.getElementById("tip");
+let busy=false;
+
+function hoverText(sector){
+  const lvl=gm.displayed[sector]||0;
+  if(lvl<1) return {head:`${sector} — not yet built`, body:SECTOR_UNBUILT[sector]};
+  const [name,body]=SECTOR_LEVELS[sector][Math.min(lvl,MAX_LEVEL)-1];
+  return {head:`${sector} (${name}) — Lv ${lvl}`, body};
+}
+function buildCards(){
+  cardsEl.innerHTML="";
+  for(const s of SECTORS){
+    const b=document.createElement("button");
+    b.className="card"; b.dataset.sector=s;
+    b.style.setProperty("--hue",HUES[s]);
+    b.innerHTML=`<div class="c-head"><span class="c-ico">${ICONS[s]}</span><span class="c-name">${s}</span></div><div class="c-status">Not yet built</div>`;
+    b.addEventListener("click",()=>onPick(s,b));
+    b.addEventListener("mouseenter",()=>showTip(s,b));
+    b.addEventListener("mousemove",moveTip);
+    b.addEventListener("mouseleave",hideTip);
+    b.addEventListener("focus",()=>showTip(s,b));
+    b.addEventListener("blur",hideTip);
+    cardsEl.appendChild(b);
+  }
+}
+function buildDashes(){
+  dashesEl.innerHTML="";
+  for(let i=0;i<6;i++){
+    const d=document.createElement("div");
+    d.className="dash"; d.id=`hd-${i}`; d.textContent=i+1;
+    dashesEl.appendChild(d);
+  }
+}
+function showTip(sector,cardEl){
+  const {head,body}=hoverText(sector);
+  tip.innerHTML=`<div class="t-head">${head}</div>${body}`;
+  tip.classList.add("show");
+  const r=cardEl.getBoundingClientRect();
+  tip.style.left=Math.min(window.innerWidth-330,r.left)+"px";
+  tip.style.top=Math.max(10,r.top-tip.offsetHeight-10)+"px";
+}
+function moveTip(e){
+  tip.style.left=Math.min(window.innerWidth-330,e.clientX+14)+"px";
+  tip.style.top=Math.max(10,e.clientY-tip.offsetHeight-14)+"px";
+}
+function hideTip(){ tip.classList.remove("show"); }
+
+function refreshCardStatus(sector){
+  const card=cardsEl.querySelector(`[data-sector="${sector}"]`);
+  if(!card) return;
+  const lvl=gm.displayed[sector]||0;
+  if(lvl>=1){
+    const [name]=SECTOR_LEVELS[sector][Math.min(lvl,MAX_LEVEL)-1];
+    card.querySelector(".c-status").textContent=`Lv ${lvl} — ${name}`;
+  } else {
+    card.querySelector(".c-status").textContent="Not yet built";
+  }
+}
+
+async function onPick(sector,cardEl){
+  if(busy||gm.isFinished||!gm.remaining.has(sector)) return;
+  audio.ensure();
+  busy=true; hideTip();
+
+  const idx=gm.order.length;
+  const outcome=gm.clickSector(sector);
+  if(!outcome.valid){ busy=false; return; }
+  audio.click(idx);
+
+  cardEl.classList.add("locked"); cardEl.disabled=true;
+  const badge=document.createElement("div");
+  badge.className="badge"; badge.textContent=idx+1;
+  cardEl.appendChild(badge);
+  document.getElementById(`hd-${idx}`).classList.add("paved");
+
+  // 1 — cascades: earlier picks grow first (the intertwining)
+  for(const [s,lvl] of Object.entries(outcome.roseTo)){
+    if(s===sector) continue;
+    // a sector may have jumped multiple levels via the end-bonus
+    const from=(levelDrawn[s]||0)+1;
+    for(let lv=from;lv<=lvl;lv++){
+      await buildLevel(s,lv,"cascade");
+      levelDrawn[s]=lv;
+      floatChipAt(LAST_BASE[s]||CHIP_ANCHOR[s],`${s} Lv ${lv}`);
+      refreshCardStatus(s);
+      await wait(160);
+    }
+  }
+
+  // 2 — theatrical placement of the new sector
+  await buildLevel(sector,1,"place");
+  levelDrawn[sector]=1;
+  floatChipAt(LAST_BASE[sector],`${sector} built`);
+  refreshCardStatus(sector);
+
+  // 3 — trending hint from the 4th pick
+  if(gm.order.length>=4 && !gm.isFinished){
+    trendEl.innerHTML=`If nothing changes, this island is heading for the <b>${gm.getTrendingFuture()}</b>`;
+    trendEl.classList.add("show");
+  }
+
+  // 4 — finale
+  if(gm.isFinished){
+    trendEl.classList.remove("show");
+    await wait(500);
+    await fastForwardToDestined();
+    await wait(700);
+    await runFinale(gm.getFinalFuture());
+    showEnding();
+  }
+  busy=false;
+}
+
+let levelDrawn={};
+async function fastForwardToDestined(){
+  let any=true;
+  while(any){
+    any=false;
+    for(const s of gm.order){
+      if(gm.displayed[s]<gm.destined[s]){
+        gm.displayed[s]+=1;
+        await buildLevel(s,gm.displayed[s],"cascade");
+        levelDrawn[s]=gm.displayed[s];
+        floatChipAt(LAST_BASE[s]||CHIP_ANCHOR[s],`${s} Lv ${gm.displayed[s]}`);
+        refreshCardStatus(s);
+        any=true;
+        await wait(120);
+      } else if(levelDrawn[s]<gm.displayed[s]){
+        // displayed jumped via end-bonus; draw the missing levels
+        for(let lv=levelDrawn[s]+1;lv<=gm.displayed[s];lv++){
+          await buildLevel(s,lv,"cascade"); levelDrawn[s]=lv;
+        }
+        any=true;
+      }
+    }
+  }
+}
+
+function showEnding(){
+  const future=gm.getFinalFuture();
+  const e=ENDINGS[future]||{body:`You reached: ${future}.`,persona:""};
+  document.getElementById("end-future").textContent=future;
+  document.getElementById("end-desc").textContent=e.body;
+  document.getElementById("end-persona").innerHTML=`<b>Left behind:</b> ${e.persona}`;
+  const lvWrap=document.getElementById("end-levels");
+  lvWrap.innerHTML="";
+  for(const s of SECTORS){
+    const lvl=gm.destined[s]||1;
+    const row=document.createElement("div");
+    row.className="lv-row";
+    row.innerHTML=`<span class="nm" style="color:${HUES[s]}">${s}</span>
+      <span class="lv-bar"><i style="background:${HUES[s]}"></i></span><span>Lv ${lvl}</span>`;
+    lvWrap.appendChild(row);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      row.querySelector("i").style.width=`${(lvl/MAX_LEVEL)*100}%`;
+    }));
+  }
+  document.getElementById("end-order").innerHTML=`Your road: <b>${gm.order.join("  →  ")}</b>`;
+  document.getElementById("end-overlay").classList.remove("hidden");
+  document.getElementById("end-overlay").classList.add("see-through");
+}
+
+function newGame(){
+  gm.reset(); busy=false; levelDrawn={}; LAST_BASE={};
+  for(const k of Object.keys(CHIP_ANCHOR)) delete CHIP_ANCHOR[k];
+  buildStageBase(); buildCards(); buildDashes();
+  trendEl.classList.remove("show");
+  document.getElementById("finale-title").classList.remove("on");
+  document.getElementById("end-overlay").classList.add("hidden");
+  document.getElementById("show-results").classList.remove("on");
+}
+
+document.getElementById("start-btn").addEventListener("click",()=>{
+  audio.ensure();
+  document.getElementById("title-overlay").classList.add("hidden");
+});
+document.getElementById("again-btn").addEventListener("click",newGame);
+document.getElementById("view-island-btn").addEventListener("click",()=>{
+  document.getElementById("end-overlay").classList.add("hidden");
+  document.getElementById("show-results").classList.add("on");
+});
+document.getElementById("show-results").addEventListener("click",()=>{
+  document.getElementById("end-overlay").classList.remove("hidden");
+  document.getElementById("show-results").classList.remove("on");
+});
+
+/* init */
+buildStageBase(); buildCards(); buildDashes();
+</script>
+</body>
+</html>
